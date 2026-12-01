@@ -221,7 +221,14 @@ void apk_pkey_free(struct apk_pkey *pkey)
 
 static int apk_mbedtls_random(void *ctx, unsigned char *out, size_t len)
 {
-	return (int)getrandom(out, len, 0);
+	while (len) {
+		ssize_t n = getrandom(out, len, 0);
+		if (n < 0 && errno == EINTR) continue;
+		if (n <= 0) return MBEDTLS_ERR_ENTROPY_SOURCE_FAILED;
+		out += n;
+		len -= n;
+	}
+	return 0;
 }
 
 #if MBEDTLS_VERSION_NUMBER >= 0x03000000
