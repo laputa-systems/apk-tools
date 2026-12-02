@@ -49,6 +49,7 @@ APK_TEST(crypto_key_ids_and_signatures)
 		{ "fixtures/crypto/rsa-test-private.pem", "fixtures/crypto/rsa-test-public.pem", "eb3128d5de2e9428ace5d2da74f6917c" },
 		{ "fixtures/crypto/p256-test-private.pem", "fixtures/crypto/p256-test-public.pem", "9094a3a608a03a00d3d55d067ca2ac85" },
 		{ "fixtures/crypto/p384-test-private.pem", "fixtures/crypto/p384-test-public.pem", "269f520db425ed54e4e70c4696ab140d" },
+		{ "fixtures/crypto/p521-test-private.pem", "fixtures/crypto/p521-test-public.pem", "d3cf37aff0fcc68ffe5e1bae919a00f3" },
 	};
 	struct apk_digest_ctx ctx;
 	struct apk_pkey private_key, public_key;
