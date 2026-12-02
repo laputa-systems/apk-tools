@@ -169,19 +169,24 @@ impl Key {
                 encoded[..point.len()].copy_from_slice(&point);
                 &encoded[..point.len()]
             }
-            Self::P521Private(key) => {
-                let point = key.private_key.public_key_uncompressed();
-                encoded[..point.len()].copy_from_slice(&point);
-                &encoded[..point.len()]
-            }
-            Self::P521Public(key) => {
-                let point = key.public_key.as_bytes_uncompressed();
-                encoded[..point.len()].copy_from_slice(&point);
-                &encoded[..point.len()]
-            }
+            Self::P521Private(key) => key.private_key.public_key_x962(&mut encoded).ok()?,
+            Self::P521Public(key) => key.public_key.as_bytes_x962(&mut encoded).ok()?,
         };
         let mut hash = Sha512Context::new();
         hash.update(public);
+        Some(hash.finish()[..16].try_into().ok()?)
+    }
+
+    // Fleet mbedTLS hashes the normalized point even when its trust PEM is
+    // compressed. Only a compressed public key gets this additional lookup ID.
+    fn normalized_p521_id(&self) -> Option<[u8; 16]> {
+        let Self::P521Public(key) = self else { return None };
+        let mut encoded = [0; 133];
+        let input = key.public_key.as_bytes_x962(&mut encoded).ok()?;
+        if input.len() != 67 { return None; }
+        let point = key.public_key.as_bytes_uncompressed();
+        let mut hash = Sha512Context::new();
+        hash.update(&point);
         Some(hash.finish()[..16].try_into().ok()?)
     }
 
@@ -346,6 +351,22 @@ pub unsafe extern "C" fn apk_graviola_key_new(
         // SAFETY: id points to at least 16 writable bytes and does not overlap key_id.
         unsafe { ptr::copy_nonoverlapping(key_id.as_ptr(), id, key_id.len()) };
         Box::into_raw(Box::new(key)).cast()
+    })
+}
+
+/// # Safety
+/// `key` must be a live key and `id` must name 16 readable bytes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn apk_graviola_key_matches_normalized_id(
+    key: *const c_void,
+    id: *const u8,
+) -> i32 {
+    catch(0, || {
+        if key.is_null() || id.is_null() { return 0; }
+        // SAFETY: both pointers are supplied by the C backend.
+        let key = unsafe { &*key.cast::<Key>() };
+        let id = unsafe { slice::from_raw_parts(id, 16) };
+        i32::from(key.normalized_p521_id().is_some_and(|expected| expected == id))
     })
 }
 

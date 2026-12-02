@@ -17,6 +17,7 @@ unit_test_src = [
 unit_test_exe = executable('unit_tests',
 	files(unit_test_src),
 	install: false,
+	c_args: get_option('crypto_backend') == 'mbedtls' ? ['-DAPK_TEST_MBEDTLS=1'] : [],
 	dependencies: [
 		cmocka_dep,
 		libapk_dep,

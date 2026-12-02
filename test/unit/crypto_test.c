@@ -51,6 +51,11 @@ APK_TEST(crypto_key_ids_and_signatures)
 		{ "fixtures/crypto/p384-test-private.pem", "fixtures/crypto/p384-test-public.pem", "269f520db425ed54e4e70c4696ab140d" },
 		{ "fixtures/crypto/p521-test-private.pem", "fixtures/crypto/p521-test-public.pem", "d3cf37aff0fcc68ffe5e1bae919a00f3" },
 		{ "fixtures/crypto/p521-test-private-sec1.pem", "fixtures/crypto/p521-test-public.pem", "d3cf37aff0fcc68ffe5e1bae919a00f3" },
+#ifdef APK_TEST_MBEDTLS
+		{ "fixtures/crypto/p521-test-private-compressed.pem", "fixtures/crypto/p521-test-public-compressed.pem", "d3cf37aff0fcc68ffe5e1bae919a00f3" },
+#else
+		{ "fixtures/crypto/p521-test-private-compressed.pem", "fixtures/crypto/p521-test-public-compressed.pem", "b5a444ed5733a1fc58dbdcefad531c15" },
+#endif
 	};
 	static const uint8_t algorithms[] = { APK_DIGEST_SHA256, APK_DIGEST_SHA512 };
 	struct apk_digest_ctx ctx;

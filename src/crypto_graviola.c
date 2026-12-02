@@ -13,6 +13,7 @@ void apk_graviola_digest_free(void *ctx);
 int apk_graviola_digest_update(void *ctx, const void *data, size_t len);
 int apk_graviola_digest_final(const void *ctx, void *out);
 void *apk_graviola_key_new(const void *bytes, size_t len, int private_key, void *id);
+int apk_graviola_key_matches_normalized_id(const void *key, const void *id);
 void apk_graviola_key_free(void *key);
 int apk_graviola_key_has_private(const void *key);
 int apk_graviola_sign(const void *ctx, const void *key, void *sig, size_t *len);
@@ -111,6 +112,12 @@ int apk_digest_ctx_final(struct apk_digest_ctx *dctx, struct apk_digest *d)
 	}
 	apk_digest_set(d, dctx->alg);
 	return 0;
+}
+
+int apk_pkey_matches_id(const struct apk_pkey *pkey, const uint8_t id[16])
+{
+	return memcmp(pkey->id, id, sizeof pkey->id) == 0 ||
+		apk_graviola_key_matches_normalized_id(pkey->priv, id);
 }
 
 void apk_pkey_free(struct apk_pkey *pkey)
