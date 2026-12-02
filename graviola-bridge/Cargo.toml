@@ -1,0 +1,13 @@
+[package]
+name = "apk-graviola"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+graviola = { git = "https://github.com/laputa-systems/graviola", rev = "84da0848202ea78b8dbe24a644bc43b4625581fd" }
+base64ct = { version = "1.8", features = ["alloc"] }
+zeroize = "1.8"

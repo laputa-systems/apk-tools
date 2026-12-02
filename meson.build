@@ -28,6 +28,20 @@ if get_option('crypto_backend') == 'openssl'
 	crypto_dep = dependency('openssl')
 elif get_option('crypto_backend') == 'mbedtls'
 	crypto_dep = [ dependency('mbedtls'), dependency('mbedcrypto') ]
+elif get_option('crypto_backend') == 'graviola'
+	cargo = find_program('cargo')
+	graviola_archive = custom_target(
+		'apk-graviola',
+		input: files('graviola-bridge/Cargo.toml', 'graviola-bridge/Cargo.lock', 'graviola-bridge/src/lib.rs'),
+		output: 'libapk_graviola.a',
+		command: [find_program('graviola-bridge/build.sh'), cargo,
+			meson.current_source_dir() / 'graviola-bridge',
+			meson.current_build_dir() / 'graviola-target', '@OUTPUT@'],
+	)
+	crypto_dep = declare_dependency(
+		link_with: graviola_archive,
+		link_args: ['-Wl,--exclude-libs,libapk_graviola.a', '-lunwind', '-ldl', '-lpthread', '-lm'],
+	)
 endif
 
 apk_deps = [ crypto_dep, zlib_dep, libzstd_dep ]
