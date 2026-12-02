@@ -50,7 +50,9 @@ APK_TEST(crypto_key_ids_and_signatures)
 		{ "fixtures/crypto/p256-test-private.pem", "fixtures/crypto/p256-test-public.pem", "9094a3a608a03a00d3d55d067ca2ac85" },
 		{ "fixtures/crypto/p384-test-private.pem", "fixtures/crypto/p384-test-public.pem", "269f520db425ed54e4e70c4696ab140d" },
 		{ "fixtures/crypto/p521-test-private.pem", "fixtures/crypto/p521-test-public.pem", "d3cf37aff0fcc68ffe5e1bae919a00f3" },
+		{ "fixtures/crypto/p521-test-private-sec1.pem", "fixtures/crypto/p521-test-public.pem", "d3cf37aff0fcc68ffe5e1bae919a00f3" },
 	};
+	static const uint8_t algorithms[] = { APK_DIGEST_SHA256, APK_DIGEST_SHA512 };
 	struct apk_digest_ctx ctx;
 	struct apk_pkey private_key, public_key;
 	unsigned char expected[16], signature[1024];
@@ -66,18 +68,20 @@ APK_TEST(crypto_key_ids_and_signatures)
 		assert_int_equal(apk_pkey_load(&public_key, AT_FDCWD, vectors[i].public_key, 0), 0);
 		assert_memory_equal(private_key.id, expected, sizeof expected);
 		assert_memory_equal(public_key.id, expected, sizeof expected);
-		signature_len = sizeof signature;
-		assert_int_equal(apk_sign_start(&ctx, APK_DIGEST_SHA512, &private_key), 0);
-		assert_int_equal(apk_digest_ctx_update(&ctx, "a", 1), 0);
-		assert_int_equal(apk_digest_ctx_update(&ctx, "bc", 2), 0);
-		assert_int_equal(apk_sign(&ctx, signature, &signature_len), 0);
-		assert_int_equal(apk_verify_start(&ctx, APK_DIGEST_SHA512, &public_key), 0);
-		assert_int_equal(apk_digest_ctx_update(&ctx, "abc", 3), 0);
-		assert_int_equal(apk_verify(&ctx, signature, signature_len), 0);
-		signature[signature_len - 1] ^= 1;
-		assert_int_equal(apk_verify_start(&ctx, APK_DIGEST_SHA512, &public_key), 0);
-		assert_int_equal(apk_digest_ctx_update(&ctx, "abc", 3), 0);
-		assert_int_equal(apk_verify(&ctx, signature, signature_len), -APKE_SIGNATURE_INVALID);
+		for (size_t j = 0; j < ARRAY_SIZE(algorithms); j++) {
+			signature_len = sizeof signature;
+			assert_int_equal(apk_sign_start(&ctx, algorithms[j], &private_key), 0);
+			assert_int_equal(apk_digest_ctx_update(&ctx, "a", 1), 0);
+			assert_int_equal(apk_digest_ctx_update(&ctx, "bc", 2), 0);
+			assert_int_equal(apk_sign(&ctx, signature, &signature_len), 0);
+			assert_int_equal(apk_verify_start(&ctx, algorithms[j], &public_key), 0);
+			assert_int_equal(apk_digest_ctx_update(&ctx, "abc", 3), 0);
+			assert_int_equal(apk_verify(&ctx, signature, signature_len), 0);
+			signature[signature_len - 1] ^= 1;
+			assert_int_equal(apk_verify_start(&ctx, algorithms[j], &public_key), 0);
+			assert_int_equal(apk_digest_ctx_update(&ctx, "abc", 3), 0);
+			assert_int_equal(apk_verify(&ctx, signature, signature_len), -APKE_SIGNATURE_INVALID);
+		}
 		apk_pkey_free(&private_key);
 		apk_pkey_free(&public_key);
 	}

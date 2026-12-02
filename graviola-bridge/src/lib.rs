@@ -8,7 +8,7 @@ use graviola::{
         sha2::{Sha256Context, Sha512Context},
     },
     signing::{
-        ecdsa::{P256, P384, SigningKey as EcSigningKey, VerifyingKey as EcVerifyingKey},
+        ecdsa::{P256, P384, P521, SigningKey as EcSigningKey, VerifyingKey as EcVerifyingKey},
         rsa::{SigningKey as RsaSigningKey, VerifyingKey as RsaVerifyingKey},
     },
 };
@@ -73,6 +73,8 @@ enum Key {
     P256Public(EcVerifyingKey<P256>),
     P384Private(EcSigningKey<P384>),
     P384Public(EcVerifyingKey<P384>),
+    P521Private(EcSigningKey<P521>),
+    P521Public(EcVerifyingKey<P521>),
 }
 
 impl Key {
@@ -88,10 +90,15 @@ impl Key {
             {
                 return Some(Self::P256Private(key));
             }
-            EcSigningKey::<P384>::from_pkcs8_der(bytes)
+            if let Ok(key) = EcSigningKey::<P384>::from_pkcs8_der(bytes)
                 .or_else(|_| EcSigningKey::<P384>::from_sec1_der(bytes))
+            {
+                return Some(Self::P384Private(key));
+            }
+            EcSigningKey::<P521>::from_pkcs8_der(bytes)
+                .or_else(|_| EcSigningKey::<P521>::from_sec1_der(bytes))
                 .ok()
-                .map(Self::P384Private)
+                .map(Self::P521Private)
         } else {
             if let Ok(key) = RsaVerifyingKey::from_spki_der(bytes)
                 .or_else(|_| RsaVerifyingKey::from_pkcs1_der(bytes))
@@ -101,9 +108,12 @@ impl Key {
             if let Ok(key) = EcVerifyingKey::<P256>::from_spki_der(bytes) {
                 return Some(Self::P256Public(key));
             }
-            EcVerifyingKey::<P384>::from_spki_der(bytes)
+            if let Ok(key) = EcVerifyingKey::<P384>::from_spki_der(bytes) {
+                return Some(Self::P384Public(key));
+            }
+            EcVerifyingKey::<P521>::from_spki_der(bytes)
                 .ok()
-                .map(Self::P384Public)
+                .map(Self::P521Public)
         }
     }
 
@@ -159,6 +169,16 @@ impl Key {
                 encoded[..point.len()].copy_from_slice(&point);
                 &encoded[..point.len()]
             }
+            Self::P521Private(key) => {
+                let point = key.private_key.public_key_uncompressed();
+                encoded[..point.len()].copy_from_slice(&point);
+                &encoded[..point.len()]
+            }
+            Self::P521Public(key) => {
+                let point = key.public_key.as_bytes_uncompressed();
+                encoded[..point.len()].copy_from_slice(&point);
+                &encoded[..point.len()]
+            }
         };
         let mut hash = Sha512Context::new();
         hash.update(public);
@@ -168,7 +188,7 @@ impl Key {
     fn has_private(&self) -> bool {
         matches!(
             self,
-            Self::RsaPrivate(_) | Self::P256Private(_) | Self::P384Private(_)
+            Self::RsaPrivate(_) | Self::P256Private(_) | Self::P384Private(_) | Self::P521Private(_)
         )
     }
 
@@ -183,6 +203,10 @@ impl Key {
                 .ok()
                 .map(|sig| sig.len()),
             Self::P384Private(key) => key
+                .sign_asn1_digest(digest, output)
+                .ok()
+                .map(|sig| sig.len()),
+            Self::P521Private(key) => key
                 .sign_asn1_digest(digest, output)
                 .ok()
                 .map(|sig| sig.len()),
@@ -222,6 +246,12 @@ impl Key {
                     .and_then(|pubkey| pubkey.verify_asn1_digest(&digest, signature))
                     .is_ok(),
                     Self::P384Public(key) => key.verify_asn1_digest(&digest, signature).is_ok(),
+                    Self::P521Private(key) => EcVerifyingKey::<P521>::from_x962_uncompressed(
+                        &key.private_key.public_key_uncompressed(),
+                    )
+                    .and_then(|pubkey| pubkey.verify_asn1_digest(&digest, signature))
+                    .is_ok(),
+                    Self::P521Public(key) => key.verify_asn1_digest(&digest, signature).is_ok(),
                 }
             }
         }

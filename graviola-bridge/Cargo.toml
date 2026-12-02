@@ -8,6 +8,6 @@ publish = false
 crate-type = ["staticlib"]
 
 [dependencies]
-graviola = { git = "https://github.com/laputa-systems/graviola", rev = "8b689d275ba52064f25ac4fefb8212bd2d858f39" }
+graviola = { git = "https://github.com/laputa-systems/graviola", rev = "06490e104c8cea43340f547c92936f786010b112" }
 base64ct = { version = "1.8", features = ["alloc"] }
 zeroize = "1.8"
