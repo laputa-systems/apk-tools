@@ -4,6 +4,7 @@ if cmocka_dep.found()
 
 unit_test_src = [
 	'blob_test.c',
+	'crypto_test.c',
 	'fs_test.c',
 	'io_test.c',
 	'package_test.c',
@@ -16,6 +17,7 @@ unit_test_src = [
 unit_test_exe = executable('unit_tests',
 	files(unit_test_src),
 	install: false,
+	c_args: get_option('crypto_backend') == 'mbedtls' ? ['-DAPK_TEST_MBEDTLS=1'] : [],
 	dependencies: [
 		cmocka_dep,
 		libapk_dep,

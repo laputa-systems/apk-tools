@@ -208,6 +208,11 @@ static int apk_pkey_fingerprint(struct apk_pkey *pkey)
 	return r;
 }
 
+int apk_pkey_matches_id(const struct apk_pkey *pkey, const uint8_t id[16])
+{
+	return memcmp(pkey->id, id, sizeof pkey->id) == 0;
+}
+
 void apk_pkey_free(struct apk_pkey *pkey)
 {
 	struct apk_mbed_pkey *mp = mbed_pkey(pkey);

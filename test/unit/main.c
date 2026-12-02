@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <signal.h>
 #include <unistd.h>
+#include "apk_crypto.h"
 #include "apk_test.h"
 
 static int num_tests;
@@ -48,6 +49,7 @@ static void init_next_funcs(void)
 int main(void)
 {
 	init_next_funcs();
+	apk_crypto_init();
 	if (access("test/unit", F_OK) == 0) chdir("test/unit");
 	signal(SIGPIPE, SIG_IGN);
 	return _cmocka_run_group_tests("unit_tests", all_tests, num_tests, NULL, NULL);

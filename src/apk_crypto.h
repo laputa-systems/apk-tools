@@ -95,6 +95,8 @@ struct apk_pkey {
 	void *priv;
 };
 
+/* Match a signature key ID to a loaded key; verification is still required. */
+int apk_pkey_matches_id(const struct apk_pkey *pkey, const uint8_t id[16]);
 void apk_pkey_free(struct apk_pkey *pkey);
 int apk_pkey_load(struct apk_pkey *pkey, int dirfd, const char *fn, int priv);
 

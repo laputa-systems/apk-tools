@@ -1373,7 +1373,7 @@ int adb_trust_verify_signature(struct apk_trust *trust, struct adb *db, struct a
 	sig0 = (struct adb_sign_v0 *) sigb.ptr;
 
 	list_for_each_entry(tkey, &trust->trusted_key_list, key_node) {
-		if (memcmp(sig0->id, tkey->key.id, sizeof sig0->id) != 0) continue;
+		if (!apk_pkey_matches_id(&tkey->key, sig0->id)) continue;
 		if (adb_digest_adb(vfy, sig->hash_alg, db->adb, &md) != 0) continue;
 
 		if (apk_verify_start(&trust->dctx, APK_DIGEST_SHA512, &tkey->key) != 0 ||
